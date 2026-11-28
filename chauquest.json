@@ -1,0 +1,40 @@
+{
+	"$schema": "https://eymeric.me/schemas/chauquest/v1.json",
+	"schema": 1,
+	"slug": "procedural-islands",
+	"tier": "article",
+	"side": "engineering",
+	"date": "2026-05-19",
+	"title": {
+		"en": "Procedural generation: from a seed to an island",
+		"fr": "Génération procédurale : de la seed à l'île",
+		"ja": "手続き型生成：シードから島ができるまで"
+	},
+	"summary": {
+		"en": "What Tron, Minecraft and Cloudflare's lava lamps have in common: pseudo-random numbers, seeds, value and Perlin noise, and how to mix them into an island.",
+		"fr": "Le point commun entre Tron, Minecraft et les lampes à lave de Cloudflare : les nombres pseudo-aléatoires, la seed, les bruits de valeur et de Perlin, et comment les mélanger pour faire une île.",
+		"ja": "Tron、Minecraft、Cloudflareの溶岩ランプの共通点：疑似乱数、シード、バリューノイズとパーリンノイズ、そしてそれを混ぜて島を作る方法。"
+	},
+	"cover": "dossier/cover.webp",
+	"tags": ["procedural-generation", "games", "video"],
+	"repo": "https://github.com/Eymeric65/voxel-video",
+	"article": { "fr": "dossier/fr.md", "en": "dossier/en.md", "ja": "dossier/ja.md" },
+	"bundle": "site.tar.gz",
+	"items": [
+		{
+			"kind": "experiment",
+			"id": "islands",
+			"path": "./",
+			"title": { "en": "Island generator", "fr": "Générateur d'îles", "ja": "島ジェネレーター" },
+			"summary": {
+				"en": "Change the seed, watch a new island appear, in 3D.",
+				"fr": "Changez la seed et regardez une nouvelle île apparaître, en 3D.",
+				"ja": "シードを変えると、新しい島が3Dで現れます。"
+			},
+			"thumb": "dossier/cover.webp",
+			"needs": ["webgl"]
+		},
+		{ "kind": "repo", "url": "https://github.com/Eymeric65/voxel-video" }
+	],
+	"publish": ["."]
+}

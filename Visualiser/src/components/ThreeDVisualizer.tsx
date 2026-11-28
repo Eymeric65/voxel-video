@@ -26,26 +26,13 @@ export function ThreeDVisualizer({ heightMap, rawPixels, width, height, heightSc
 
     const scene = new THREE.Scene()
     
-    // Create a simple gradient skybox/background
-    const canvas = document.createElement('canvas')
-    canvas.width = 2
-    canvas.height = 512
-    const context = canvas.getContext('2d')
-    if (context) {
-      const gradient = context.createLinearGradient(0, 0, 0, 512)
-      gradient.addColorStop(0, '#0a1a2f')
-      gradient.addColorStop(0.4, '#1e4877')
-      gradient.addColorStop(0.7, '#4584b4')
-      gradient.addColorStop(1, '#a1d9ff')
-      context.fillStyle = gradient
-      context.fillRect(0, 0, 2, 512)
-      const backgroundTexture = new THREE.CanvasTexture(canvas)
-      scene.background = backgroundTexture
-    }
+    // No sky drawn here: the canvas is transparent and sits on the page's own sky (App.css,
+    // .map-frame), so it follows the site's light and dark themes.
 
     const camera = new THREE.PerspectiveCamera(75, containerRef.current.clientWidth / containerRef.current.clientHeight, 0.1, 5000)
     
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setClearColor(0x000000, 0)
     renderer.setSize(containerRef.current.clientWidth, containerRef.current.clientHeight)
     renderer.setPixelRatio(window.devicePixelRatio)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -232,5 +219,5 @@ export function ThreeDVisualizer({ heightMap, rawPixels, width, height, heightSc
     mesh.geometry.computeVertexNormals()
   }, [heightScale])
 
-  return <div ref={containerRef} style={{ width: '100%', height: '100%', borderRadius: '18px', overflow: 'hidden' }} />
+  return <div ref={containerRef} style={{ width: '100%', height: '100%' }} />
 }
