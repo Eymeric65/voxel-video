@@ -3,6 +3,7 @@ import './App.css'
 import { TerrainTuning } from './core/terrainTuning'
 
 import { ThreeDVisualizer } from './components/ThreeDVisualizer'
+import { LANGS, articleUrl, initialLang, rememberLang, t, type Key, type Lang } from './i18n'
 
 type TerrainRenderResult = {
   width: number
@@ -41,6 +42,24 @@ function drawCanvas(canvas: HTMLCanvasElement | null, buffer: ArrayBuffer, width
   context.putImageData(createImageDataFromBuffer(buffer, width, height), 0, 0)
 }
 
+// The status line: a message key and its numbers, so it follows a language switch; or the
+// worker's own error text.
+type Status = { key: Key; vars?: Record<string, number> } | { raw: string }
+
+// The terrain settings, in the order of the panel, with their range.
+const TUNING: { key: keyof TerrainTuning & Key; min: number; max: number }[] = [
+  { key: 'water_line', min: 0, max: 1 },
+  { key: 'shore_line', min: 0, max: 1 },
+  { key: 'mountain_start', min: 0, max: 1 },
+  { key: 'mountain_end', min: 0, max: 1 },
+  { key: 'grass_line', min: 0, max: 1 },
+  { key: 'snow_line', min: 0, max: 1 },
+  { key: 'base_strength', min: 0, max: 2 },
+  { key: 'value_strength', min: 0, max: 1 },
+  { key: 'land_bias', min: -0.5, max: 0.5 },
+]
+const DEFAULTS = new TerrainTuning()
+
 function App() {
   const workerRef = useRef<Worker | null>(null)
   const generationTokenRef = useRef(0)
@@ -50,14 +69,20 @@ function App() {
   const perlinCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const valueCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
+  const [lang, setLang] = useState<Lang>(initialLang)
   const [seed, setSeed] = useState(String(defaultSeed))
   const [size, setSize] = useState(String(defaultSize))
   const [heightScale, setHeightScale] = useState(0.5)
   const [tuning, setTuning] = useState(new TerrainTuning())
   const [isTuningCollapsed, setIsTuningCollapsed] = useState(true)
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const [statusMessage, setStatusMessage] = useState('Prépare la génération du terrain.')
+  const [statusMessage, setStatusMessage] = useState<Status>({ key: 'idle' })
   const [terrain, setTerrain] = useState<TerrainRenderResult | null>(null)
+
+  useEffect(() => {
+    rememberLang(lang)
+    document.title = `${t(lang, 'title')} · Eymeric Chauchat`
+  }, [lang])
 
   useEffect(() => {
     const worker = new Worker(new URL('./workers/terrainWorker.ts', import.meta.url), { type: 'module' })
@@ -70,7 +95,7 @@ function App() {
 
       if (event.data.type === 'error') {
         setStatus('error')
-        setStatusMessage(event.data.message)
+        setStatusMessage({ raw: event.data.message })
         return
       }
 
@@ -81,13 +106,13 @@ function App() {
 
         setTerrain(event.data.payload)
         setStatus('ready')
-        setStatusMessage(`Terrain généré: ${event.data.payload.width} × ${event.data.payload.height}`)
+        setStatusMessage({ key: 'ready', vars: { n: event.data.payload.width, m: event.data.payload.height } })
       }
     }
 
     worker.onerror = (error) => {
       setStatus('error')
-      setStatusMessage(error.message || 'Erreur inattendue dans le worker.')
+      setStatusMessage(error.message ? { raw: error.message } : { key: 'workerError' })
     }
 
     return () => {
@@ -107,21 +132,20 @@ function App() {
     drawCanvas(valueCanvasRef.current, terrain.valueContribBuffer, terrain.width, terrain.height)
   }, [terrain])
 
-  // stats calculation removed to fix unused variable error
   const generateTerrain = () => {
     const parsedSeed = Number(seed)
     const parsedSize = Number(size)
 
     if (!Number.isInteger(parsedSeed) || !Number.isInteger(parsedSize) || parsedSize < 64 || parsedSize > 1024) {
       setStatus('error')
-      setStatusMessage('Choisis un seed entier et une taille entre 64 et 1024.')
+      setStatusMessage({ key: 'badInput' })
       return
     }
 
     const worker = workerRef.current
     if (!worker) {
       setStatus('error')
-      setStatusMessage('Le worker de génération n’est pas prêt.')
+      setStatusMessage({ key: 'notReady' })
       return
     }
 
@@ -129,7 +153,7 @@ function App() {
     const requestId = generationTokenRef.current
 
     setStatus('loading')
-    setStatusMessage(`Génération du terrain ${parsedSize} × ${parsedSize}...`)
+    setStatusMessage({ key: 'loading', vars: { n: parsedSize } })
 
     worker.postMessage({
       type: 'generate',
@@ -157,53 +181,69 @@ function App() {
     }
   }, [terrain])
 
+  const message = 'raw' in statusMessage ? statusMessage.raw : t(lang, statusMessage.key, statusMessage.vars)
+  const previews: { key: Key; ref: typeof mainCanvasRef }[] = [
+    { key: 'shaded', ref: mainCanvasRef },
+    { key: 'raw', ref: rawCanvasRef },
+    { key: 'perlin', ref: perlinCanvasRef },
+    { key: 'value', ref: valueCanvasRef },
+  ]
+
   return (
     <div className="app-shell">
       <aside className="control-panel">
-        <div className="social-links">
-          <a href="https://www.youtube.com/@eymericchauchat" target="_blank" rel="noopener noreferrer" className="youtube-button">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-            Watch on YouTube
+        <header className="brand-bar">
+          <a className="brand" href={articleUrl(lang)}>
+            <span className="logo" aria-hidden="true" />
+            Eymeric Chauchat
           </a>
-          <div className="secondary-links">
-            <a href="https://ko-fi.com/eymericchauchat" target="_blank" rel="noopener noreferrer">Ko-fi</a>
-            <a href="https://eymeric.me/fr/chauquest/procedural-islands/" target="_blank" rel="noopener noreferrer">Blog</a>
-          </div>
-        </div>
+          <nav className="langs" aria-label="Language">
+            {(Object.keys(LANGS) as Lang[]).map((code) => (
+              <button key={code} type="button" lang={code} aria-pressed={code === lang} onClick={() => setLang(code)}>
+                {LANGS[code]}
+              </button>
+            ))}
+          </nav>
+        </header>
 
         <div className="panel-copy">
-          <p className="eyebrow">Procedural island visualiser</p>
-          <h1>Terrain Builder</h1>
-          <p className="intro">
-            Le terrain est généré directement dans le navigateur à partir du port TypeScript de{' '}
-            <span>main.py</span>. Le worker calcule la heightmap et les biomes, puis l’interface affiche une
-            vue 3D interactive ainsi que les rendus 2D.
+          <p className="eyebrow">{t(lang, 'eyebrow')}</p>
+          <h1>{t(lang, 'title')}</h1>
+          <p className="intro">{t(lang, 'intro')}</p>
+          <p className="links">
+            <a className="link-article" href={articleUrl(lang)}>← {t(lang, 'article')}</a>
+            <a href="https://www.youtube.com/@eymericchauchat" target="_blank" rel="noopener noreferrer">{t(lang, 'youtube')} ↗</a>
+            <a href="https://github.com/Eymeric65/voxel-video" target="_blank" rel="noopener noreferrer">{t(lang, 'code')} ↗</a>
+            <a href="https://ko-fi.com/eymericchauchat" target="_blank" rel="noopener noreferrer">Ko-fi ↗</a>
           </p>
         </div>
 
         <div className="controls">
           <label>
-            Seed
+            <span className="label">{t(lang, 'seed')}</span>
             <div className="input-with-button">
               <input type="number" value={seed} onChange={(event) => setSeed(event.target.value)} />
-              <button className="small-button" onClick={() => setSeed(String(Math.floor(Math.random() * 10000)))}>🎲</button>
+              <button
+                className="small-button"
+                type="button"
+                title={t(lang, 'randomSeed')}
+                aria-label={t(lang, 'randomSeed')}
+                onClick={() => setSeed(String(Math.floor(Math.random() * 10000)))}
+              >
+                ⚄
+              </button>
             </div>
           </label>
 
           <label>
-            Size
-            <input
-              type="number"
-              min="64"
-              max="1024"
-              step="64"
-              value={size}
-              onChange={(event) => setSize(event.target.value)}
-            />
+            <span className="label">{t(lang, 'size')}</span>
+            <input type="number" min="64" max="1024" step="64" value={size} onChange={(event) => setSize(event.target.value)} />
           </label>
 
           <label>
-            Height Scale
+            <span className="label">
+              {t(lang, 'heightScale')} <output>{heightScale.toFixed(2)}</output>
+            </span>
             <input
               type="range"
               min="0.05"
@@ -214,115 +254,49 @@ function App() {
             />
           </label>
 
-          <hr className="divider" />
           <div className="section-header">
-            <div className="section-title" onClick={() => setIsTuningCollapsed(!isTuningCollapsed)}>
-              <p className="control-group-label">Terrain Parameters</p>
-              <span className={`collapse-icon ${isTuningCollapsed ? '' : 'open'}`}>▼</span>
-            </div>
+            <button
+              type="button"
+              className="section-title"
+              aria-expanded={!isTuningCollapsed}
+              onClick={() => setIsTuningCollapsed(!isTuningCollapsed)}
+            >
+              {t(lang, 'settings')} <span className={`collapse-icon ${isTuningCollapsed ? '' : 'open'}`}>▾</span>
+            </button>
             {!isTuningCollapsed && (
-              <button className="text-button" onClick={() => setTuning(new TerrainTuning())}>
-                Reset
+              <button className="text-button" type="button" onClick={() => setTuning(new TerrainTuning())}>
+                {t(lang, 'reset')}
               </button>
             )}
           </div>
 
           {!isTuningCollapsed && (
             <div className="collapsible-content">
-              <label title="Default: 0.17">
-                Water Line ({tuning.water_line})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.water_line}
-                  onChange={(e) => setTuning(prev => ({ ...prev, water_line: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.4">
-                Shore Line ({tuning.shore_line})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.shore_line}
-                  onChange={(e) => setTuning(prev => ({ ...prev, shore_line: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.72">
-                Mountain Start ({tuning.mountain_start})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.mountain_start}
-                  onChange={(e) => setTuning(prev => ({ ...prev, mountain_start: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.96">
-                Mountain End ({tuning.mountain_end})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.mountain_end}
-                  onChange={(e) => setTuning(prev => ({ ...prev, mountain_end: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.65">
-                Grass Line ({tuning.grass_line})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.grass_line}
-                  onChange={(e) => setTuning(prev => ({ ...prev, grass_line: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.86">
-                Snow Line ({tuning.snow_line})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.snow_line}
-                  onChange={(e) => setTuning(prev => ({ ...prev, snow_line: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.82">
-                Base Strength ({tuning.base_strength})
-                <input
-                  type="range" min="0" max="2" step="0.01"
-                  value={tuning.base_strength}
-                  onChange={(e) => setTuning(prev => ({ ...prev, base_strength: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.18">
-                Mountain Strength ({tuning.value_strength})
-                <input
-                  type="range" min="0" max="1" step="0.01"
-                  value={tuning.value_strength}
-                  onChange={(e) => setTuning(prev => ({ ...prev, value_strength: Number(e.target.value) }))}
-                />
-              </label>
-
-              <label title="Default: 0.05">
-                Land Bias ({tuning.land_bias})
-                <input
-                  type="range" min="-0.5" max="0.5" step="0.01"
-                  value={tuning.land_bias}
-                  onChange={(e) => setTuning(prev => ({ ...prev, land_bias: Number(e.target.value) }))}
-                />
-              </label>
+              {TUNING.map(({ key, min, max }) => (
+                <label key={key} title={`${DEFAULTS[key]}`}>
+                  <span className="label">
+                    {t(lang, key)} <output>{Number(tuning[key]).toFixed(2)}</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step="0.01"
+                    value={tuning[key]}
+                    onChange={(e) => setTuning((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
+                  />
+                </label>
+              ))}
             </div>
           )}
 
           <button className="generate-button" type="button" onClick={generateTerrain}>
-            Generate Terrain
+            {t(lang, 'generate')} <span aria-hidden="true">→</span>
           </button>
         </div>
 
-        <p className="hint">
-          La vue 3D utilise la heightmap post-processée. En dessous, vous retrouvez le rendu ombré (environment.png)
-          et les biomes bruts (environment_raw.png).
-        </p>
-
-        <p className="status-line">{statusMessage}</p>
+        <p className="hint">{t(lang, 'hint')}</p>
+        <p className="status-line" role="status">{message}</p>
       </aside>
 
       <main className="viewer-panel">
@@ -339,69 +313,33 @@ function App() {
             ) : null}
 
             <div className="map-overlay-info">
-              <p>3D Terrain Visualizer</p>
-              <strong>{terrain ? `${terrain.width} × ${terrain.height}` : 'No data'}</strong>
+              <p>{t(lang, 'view3d')}</p>
+              <strong>{terrain ? `${terrain.width} × ${terrain.height}` : t(lang, 'noData')}</strong>
             </div>
 
             {status !== 'ready' ? (
               <div className="loading-overlay">
-                <span>{status === 'error' ? 'Generation failed' : 'Generating terrain'}</span>
-                <strong>{statusMessage}</strong>
+                <span className="eyebrow">{t(lang, status === 'error' ? 'failed' : 'generating')}</span>
+                <strong>{message}</strong>
               </div>
             ) : null}
           </div>
         </section>
 
         <section className="preview-grid">
-          <article className="preview-card">
-            <div className="preview-labels">
-              <span>Shaded terrain</span>
-              <strong>environment.png</strong>
-            </div>
-            <div className="preview-canvas-wrapper">
-              <canvas ref={mainCanvasRef} className="preview-canvas" />
-              {status === 'loading' && <div className="mini-loading-shimmer" />}
-            </div>
-          </article>
-
-          <article className="preview-card">
-            <div className="preview-labels">
-              <span>Raw biomes</span>
-              <strong>environment_raw.png</strong>
-            </div>
-            <div className="preview-canvas-wrapper">
-              <canvas ref={rawCanvasRef} className="preview-canvas" />
-              {status === 'loading' && <div className="mini-loading-shimmer" />}
-            </div>
-          </article>
-
-          <article className="preview-card">
-            <div className="preview-labels">
-              <span>Perlin Contribution</span>
-              <strong>contribution_perlin.png</strong>
-            </div>
-            <div className="preview-canvas-wrapper">
-              <canvas ref={perlinCanvasRef} className="preview-canvas" />
-              {status === 'loading' && <div className="mini-loading-shimmer" />}
-            </div>
-          </article>
-
-          <article className="preview-card">
-            <div className="preview-labels">
-              <span>Value Contribution</span>
-              <strong>contribution_value.png</strong>
-            </div>
-            <div className="preview-canvas-wrapper">
-              <canvas ref={valueCanvasRef} className="preview-canvas" />
-              {status === 'loading' && <div className="mini-loading-shimmer" />}
-            </div>
-          </article>
+          {previews.map(({ key, ref }) => (
+            <article className="preview-card" key={key}>
+              <p className="preview-label">{t(lang, key)}</p>
+              <div className="preview-canvas-wrapper">
+                <canvas ref={ref} className="preview-canvas" />
+                {status === 'loading' && <div className="mini-loading-shimmer" />}
+              </div>
+            </article>
+          ))}
         </section>
-
       </main>
     </div>
   )
 }
 
 export default App
-
