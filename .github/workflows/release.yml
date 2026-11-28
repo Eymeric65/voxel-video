@@ -1,0 +1,26 @@
+# On a version tag (v1.0, v1.1…): build the Visualiser and attach it to the GitHub release as
+# site.tar.gz. eymeric.me pins a tag of this repo and serves that archive as the experiment of
+# its Chauquest article (chauquest.json: "bundle").
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: npm
+          cache-dependency-path: Visualiser/package-lock.json
+      - run: npm ci
+        working-directory: Visualiser
+      - run: npm run build
+        working-directory: Visualiser
+      - run: tar -czf site.tar.gz -C Visualiser/dist .
+      - run: gh release create "$GITHUB_REF_NAME" site.tar.gz --title "$GITHUB_REF_NAME" --notes "Built Visualiser (site.tar.gz) for eymeric.me."
+        env:
+          GH_TOKEN: ${{ github.token }}

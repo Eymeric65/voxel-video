@@ -4,7 +4,8 @@ import babel from '@rolldown/plugin-babel'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/voxel-video/',
+  // Relative, so the same build runs on GitHub Pages (/voxel-video/) and on eymeric.me (/lab/<slug>/).
+  base: './',
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] })

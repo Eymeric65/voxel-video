@@ -167,7 +167,7 @@ function App() {
           </a>
           <div className="secondary-links">
             <a href="https://ko-fi.com/eymericchauchat" target="_blank" rel="noopener noreferrer">Ko-fi</a>
-            <a href="https://chauquest.com/" target="_blank" rel="noopener noreferrer">Blog</a>
+            <a href="https://eymeric.me/fr/chauquest/procedural-islands/" target="_blank" rel="noopener noreferrer">Blog</a>
           </div>
         </div>
 
