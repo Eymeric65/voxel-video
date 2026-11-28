@@ -1,59 +1,25 @@
-/* My brand, the same tokens as eymeric.me: washi paper by default, sumi in dark mode, the two
-   inks (prussian, vermilion), Fraunces / Inter / JetBrains Mono. Fonts and logo in public/brand/. */
-
-@font-face { font-family: Fraunces; font-style: normal; font-weight: 300 700; font-display: swap; src: url(/brand/fraunces.woff2) format('woff2'); }
-@font-face { font-family: Fraunces; font-style: italic; font-weight: 400 620; font-display: swap; src: url(/brand/fraunces-italic.woff2) format('woff2'); }
-@font-face { font-family: Inter; font-style: normal; font-weight: 400 650; font-display: swap; src: url(/brand/inter.woff2) format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/brand/jetbrains-mono.woff2) format('woff2'); }
+/* The look comes from eymeric.me's lab kit (index.html loads https://eymeric.me/kit/v1/brand.css):
+   its --cq-* tokens follow the site's light and dark themes. Without it (a fork, offline), the
+   fallbacks below give a plain, neutral page. */
 
 :root {
   color-scheme: light dark;
+  --bg: var(--cq-bg, Canvas);
+  --surface: var(--cq-surface, color-mix(in oklab, Canvas 94%, CanvasText));
+  --border: var(--cq-border, color-mix(in oklab, Canvas 80%, CanvasText));
+  --text: var(--cq-text, CanvasText);
+  --muted: var(--cq-muted, color-mix(in oklab, CanvasText 60%, Canvas));
+  --accent: var(--cq-accent, LinkText);
+  --accent-soft: var(--cq-accent-soft, color-mix(in oklab, LinkText 15%, Canvas));
+  --on-ink: var(--cq-on-accent, Canvas);
+  --sky-top: var(--accent-soft);
+  --sky-bottom: var(--bg);
 
-  --neutral-0: #f4f0e6;
-  --neutral-50: #ece5d6;
-  --neutral-200: #d7ceba;
-  --neutral-400: #a99e8c;
-  --neutral-600: #6c6254;
-  --neutral-800: #322d23;
-  --neutral-900: #221d16;
-  --neutral-950: #15120d;
-
-  /* light (washi) */
-  --bg: var(--neutral-0);
-  --surface: var(--neutral-50);
-  --border: var(--neutral-200);
-  --text: var(--neutral-900);
-  --muted: var(--neutral-600);
-  --accent: #1f4e79;
-  --accent-soft: #dae4ef;
-  --vermilion: #b83a20;
-  --vermilion-soft: #f1d9ce;
-  --on-ink: #faf7f0;
-  --sky-top: #dae4ef;
-  --sky-bottom: var(--neutral-0);
-
-  --font-display: Fraunces, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', Georgia, serif;
-  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', monospace;
-  --radius: 3px;
-  --radius-media: 5px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: var(--neutral-950);
-    --surface: var(--neutral-900);
-    --border: var(--neutral-800);
-    --text: var(--neutral-50);
-    --muted: var(--neutral-400);
-    --accent: #63a2d8;
-    --accent-soft: #17324a;
-    --vermilion: #ea7150;
-    --vermilion-soft: #38190f;
-    --on-ink: #17140e;
-    --sky-top: #0e1d2b;
-    --sky-bottom: #1a2a38;
-  }
+  --font-display: var(--cq-font-display, Georgia, serif);
+  --font-body: var(--cq-font-body, system-ui, sans-serif);
+  --font-mono: var(--cq-font-mono, ui-monospace, monospace);
+  --radius: var(--cq-radius, 3px);
+  --radius-media: var(--cq-radius-media, 5px);
 }
 
 * { box-sizing: border-box; }
@@ -69,7 +35,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-#root { min-height: 100vh; }
+#root { min-height: calc(100vh - var(--cq-bar-h, 0px)); }
 
 h1,
 h2 {

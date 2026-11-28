@@ -3,7 +3,7 @@ import './App.css'
 import { TerrainTuning } from './core/terrainTuning'
 
 import { ThreeDVisualizer } from './components/ThreeDVisualizer'
-import { LANGS, articleUrl, initialLang, rememberLang, t, type Key, type Lang } from './i18n'
+import { LANGS, initialLang, rememberLang, t, type Key, type Lang } from './i18n'
 
 type TerrainRenderResult = {
   width: number
@@ -78,6 +78,19 @@ function App() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [statusMessage, setStatusMessage] = useState<Status>({ key: 'idle' })
   const [terrain, setTerrain] = useState<TerrainRenderResult | null>(null)
+
+  // The lab's header (<cq-bar>, from eymeric.me's kit) asks for a language: switch in place.
+  useEffect(() => {
+    const onLang = (event: Event) => {
+      const asked = (event as CustomEvent<{ lang: string }>).detail.lang
+      if (asked in LANGS) {
+        event.preventDefault()
+        setLang(asked as Lang)
+      }
+    }
+    window.addEventListener('cq-lang', onLang)
+    return () => window.removeEventListener('cq-lang', onLang)
+  }, [])
 
   useEffect(() => {
     rememberLang(lang)
@@ -192,26 +205,11 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="control-panel">
-        <header className="brand-bar">
-          <a className="brand" href={articleUrl(lang)}>
-            <span className="logo" aria-hidden="true" />
-            Eymeric Chauchat
-          </a>
-          <nav className="langs" aria-label="Language">
-            {(Object.keys(LANGS) as Lang[]).map((code) => (
-              <button key={code} type="button" lang={code} aria-pressed={code === lang} onClick={() => setLang(code)}>
-                {LANGS[code]}
-              </button>
-            ))}
-          </nav>
-        </header>
-
         <div className="panel-copy">
           <p className="eyebrow">{t(lang, 'eyebrow')}</p>
           <h1>{t(lang, 'title')}</h1>
           <p className="intro">{t(lang, 'intro')}</p>
           <p className="links">
-            <a className="link-article" href={articleUrl(lang)}>← {t(lang, 'article')}</a>
             <a href="https://www.youtube.com/@eymericchauchat" target="_blank" rel="noopener noreferrer">{t(lang, 'youtube')} ↗</a>
             <a href="https://github.com/Eymeric65/voxel-video" target="_blank" rel="noopener noreferrer">{t(lang, 'code')} ↗</a>
             <a href="https://ko-fi.com/eymericchauchat" target="_blank" rel="noopener noreferrer">Ko-fi ↗</a>

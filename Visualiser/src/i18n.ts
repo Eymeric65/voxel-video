@@ -23,8 +23,6 @@ export function rememberLang(lang: Lang) {
   history.replaceState(null, '', url)
 }
 
-export const articleUrl = (lang: Lang) => `https://eymeric.me/${lang}/chauquest/procedural-islands/`
-
 const T = {
   eyebrow: { fr: 'Chauquest · Labo', en: 'Chauquest · Lab', ja: 'Chauquest · ラボ' },
   title: { fr: "Générateur d'îles", en: 'Island generator', ja: '島ジェネレーター' },
@@ -33,7 +31,6 @@ const T = {
     en: "Every island comes from a seed: Perlin and value noise mixed together, then cut into biomes. It's all computed in your browser, by a TypeScript port of main.py.",
     ja: '島はすべて1つのシードから生まれます。パーリンノイズとバリューノイズを混ぜて、バイオームに分けています。計算はすべてブラウザの中で、main.pyをTypeScriptに移植したもので行っています。',
   },
-  article: { fr: "Lire l'article", en: 'Read the article', ja: '記事を読む' },
   youtube: { fr: 'La chaîne YouTube', en: 'YouTube channel', ja: 'YouTubeチャンネル' },
   code: { fr: 'Le code', en: 'The code', ja: 'コード' },
   seed: { fr: 'Seed', en: 'Seed', ja: 'シード' },
