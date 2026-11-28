@@ -4,7 +4,8 @@
 .app-shell {
   display: grid;
   grid-template-columns: 22rem 1fr;
-  height: 100vh;
+  /* below the lab's header (<cq-bar>, its height in --cq-bar-h) */
+  height: calc(100vh - var(--cq-bar-h, 0px));
   overflow: hidden;
 }
 
@@ -19,52 +20,6 @@
   overflow-y: auto;
   z-index: 10;
 }
-
-.brand-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font: 600 1rem/1 var(--font-display);
-  white-space: nowrap;
-  text-decoration: none;
-}
-.logo {
-  display: inline-block;
-  width: 1.5rem;
-  height: 1.5rem;
-  background: var(--accent);
-  -webkit-mask: url(/brand/logo.svg) center / contain no-repeat;
-  mask: url(/brand/logo.svg) center / contain no-repeat;
-}
-
-.langs {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-.langs button {
-  padding: 4px 7px;
-  border: 0;
-  border-radius: 2px;
-  background: none;
-  color: var(--muted);
-  font: 500 0.66rem/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.langs button:hover { color: var(--text); }
-.langs button[aria-pressed='true'] { background: var(--accent); color: var(--on-ink); }
 
 .eyebrow {
   font: 500 0.72rem/1.2 var(--font-mono);
@@ -93,11 +48,6 @@
   text-decoration: none;
 }
 .links a:hover { color: var(--accent); }
-.links .link-article {
-  flex-basis: 100%;
-  color: var(--accent);
-  font-weight: 600;
-}
 
 /* --- controls --------------------------------------------------------------------------- */
 .controls { display: grid; gap: 1rem; }
@@ -166,7 +116,7 @@
   border-left: 2px solid var(--accent-soft);
 }
 
-/* The site's ink button. */
+/* The ink button, as eymeric.me's (the kit's .cq-button, kept here so a fork still has a button). */
 .generate-button {
   justify-self: start;
   display: inline-flex;
@@ -216,7 +166,7 @@
 
 .hero-map {
   flex-shrink: 0;
-  height: calc(100vh - 2.4rem);
+  height: calc(100vh - var(--cq-bar-h, 0px) - 2.4rem);
 }
 .map-frame {
   position: relative;
